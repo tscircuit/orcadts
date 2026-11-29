@@ -9,6 +9,7 @@ import type {
   OrcadSchematicPreviewDisplayProperty,
   OrcadSchematicPreviewPoint,
 } from "../preview/preview-types"
+import { computeRotatedTextBounds } from "./compute-rotated-text-bounds"
 
 export interface SerializeOrcadSchematicPreviewToSvgOptions {
   readonly background?: string | undefined
@@ -944,17 +945,15 @@ function includeTextBounds(
   rotationQuarterTurns = 0,
   anchor: "middle" | "start" = "start",
 ): void {
-  let codePointCount = 0
-  for (const _codePoint of text) codePointCount += 1
-  const width = Math.max(fontSize * 0.5, codePointCount * fontSize * 0.65)
-  if (rotationQuarterTurns % 2 !== 0) {
-    includePoint(bounds, position, Math.hypot(width, fontSize))
-    return
-  }
-  const minX = anchor === "middle" ? position.x - width / 2 : position.x
-  const maxX = anchor === "middle" ? position.x + width / 2 : position.x + width
-  includePoint(bounds, { x: minX, y: position.y - fontSize })
-  includePoint(bounds, { x: maxX, y: position.y + fontSize * 0.3 })
+  const textBounds = computeRotatedTextBounds({
+    anchor,
+    fontSize,
+    position,
+    rotationQuarterTurns,
+    text,
+  })
+  includePoint(bounds, { x: textBounds.minX, y: textBounds.minY })
+  includePoint(bounds, { x: textBounds.maxX, y: textBounds.maxY })
 }
 
 function expandedBounds(
